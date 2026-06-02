@@ -1,0 +1,252 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --ips-bg: #fdfaf3;
+    --ips-bg-2: #f5ede0;
+    --ips-orange: #ea580c;
+    --ips-orange-soft: #f97316;
+    --ips-ink: #1c1917;
+    --ips-line: rgba(28, 25, 23, 0.08);
+
+    /* Portal (dark) tokens */
+    --portal-bg: #0a0a0b;
+    --portal-bg-2: #131316;
+    --portal-glow: #f97316;
+    --portal-glow-2: #fb923c;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--ips-bg);
+    color: var(--ips-ink);
+    font-family: "Outfit", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+.font-display {
+    font-family: "Fraunces", serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+}
+
+.font-mono-x {
+    font-family: "JetBrains Mono", monospace;
+}
+
+::selection {
+    background: #ea580c;
+    color: #fffaf0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: var(--ips-bg);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(234, 88, 12, 0.3);
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(234, 88, 12, 0.55);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Glass on cream (warm translucent white) */
+.glass {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(28, 25, 23, 0.08);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+.glass-strong {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(28, 25, 23, 0.1);
+    box-shadow: 0 10px 30px -12px rgba(234, 88, 12, 0.12);
+}
+
+/* Portal glass (on dark) */
+.glass-dark {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.glass-dark-strong {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gold-underline {
+    background: linear-gradient(90deg, transparent, #ea580c, transparent);
+    height: 1px;
+}
+
+.noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+@keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.55); }
+    70% { box-shadow: 0 0 0 14px rgba(234, 88, 12, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0); }
+}
+.pulse-ring { animation: pulse-ring 2.2s infinite; }
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+.shimmer {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.0) 0%,
+        rgba(234, 88, 12, 0.25) 50%,
+        rgba(255, 255, 255, 0.0) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 3s linear infinite;
+}
+
+@keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+.marquee-track { animation: marquee 30s linear infinite; }
+
+@keyframes gradient-x {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+.gradient-bar {
+    background: linear-gradient(90deg, #ea580c, #f97316, #fbbf24, #f97316, #ea580c);
+    background-size: 300% 100%;
+    animation: gradient-x 10s ease infinite;
+}
+
+/* Warm sun-rays / spots for hero light theme */
+.warm-rays {
+    background-image:
+        radial-gradient(800px circle at 20% 0%, rgba(251, 146, 60, 0.18), transparent 60%),
+        radial-gradient(600px circle at 90% 30%, rgba(234, 88, 12, 0.12), transparent 60%),
+        radial-gradient(500px circle at 50% 100%, rgba(253, 224, 71, 0.18), transparent 60%);
+}
+
+/* Dotted bg (subtle warm dots) */
+.dotted-bg {
+    background-image: radial-gradient(rgba(28, 25, 23, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+/* Inputs (light) */
+.ips-input {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(28, 25, 23, 0.12);
+    color: #1c1917;
+    transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+.ips-input::placeholder { color: rgba(28, 25, 23, 0.45); }
+.ips-input:focus {
+    outline: none;
+    border-color: #ea580c;
+    box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
+    background: white;
+}
+
+/* Portal inputs — cream theme (warm light) */
+.portal-input {
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(28, 25, 23, 0.12);
+    color: #1c1917;
+    transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+.portal-input::placeholder { color: rgba(28, 25, 23, 0.4); }
+.portal-input:focus {
+    outline: none;
+    border-color: #ea580c;
+    box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.14);
+    background: white;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.4s ease; }
+
+/* Animated mesh gradient for login */
+@keyframes mesh {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(40px, -30px) scale(1.1); }
+    66% { transform: translate(-30px, 40px) scale(0.95); }
+}
+.mesh-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    animation: mesh 14s ease-in-out infinite;
+}
+
+/* Ripple */
+@keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+}
+.ripple-wrap { position: relative; overflow: hidden; }
+
+/* Skeleton */
+@keyframes skel {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.04) 0%,
+        rgba(255, 255, 255, 0.12) 50%,
+        rgba(255, 255, 255, 0.04) 100%
+    );
+    background-size: 200% 100%;
+    animation: skel 1.6s linear infinite;
+}
+
+/* Portal background — cream/warm light theme */
+.portal-bg {
+    background:
+        radial-gradient(1100px circle at 10% -10%, rgba(249, 115, 22, 0.18), transparent 60%),
+        radial-gradient(900px circle at 110% 110%, rgba(251, 191, 36, 0.18), transparent 60%),
+        radial-gradient(700px circle at 50% 50%, rgba(255, 247, 237, 0.6), transparent 70%),
+        #fbf5ea;
+}
+
+/* Underline reveal */
+.link-reveal {
+    background: linear-gradient(currentColor, currentColor) bottom left / 0 1px no-repeat;
+    transition: background-size 300ms ease;
+}
+.link-reveal:hover { background-size: 100% 1px; }

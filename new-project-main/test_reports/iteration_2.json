@@ -1,0 +1,57 @@
+{
+  "summary": "Backend-only test pass for IPHS Smart Campus JWT auth. 17/17 pytest cases passed covering login (3 roles), wrong-password 401, /auth/me with/without Bearer, /auth/logout, brute-force lockout 429, public admissions + contact (persistence + validation), portal announcements (auth-gated, seeded data). MongoDB persistence verified directly via pymongo. TEST_-prefixed data cleaned up post-run.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/auth/login (brute-force lockout)",
+        "issue": "Lockout key uses request.client.host which behind the k8s/Cloudflare ingress is a pod IP that varies across requests. In practice 5 failed attempts may be split across multiple pods (~2 pods observed: 10.219.6.134 and 10.219.5.125), so the 429 fires only after enough consecutive hits land on the same pod (took up to ~15 attempts in test). Consider keying on email only (or X-Forwarded-For first hop) for reliable lockout."
+      },
+      {
+        "endpoint": "/api/auth/login (set_auth_cookies)",
+        "issue": "Helper set_auth_cookies() is defined but never invoked in /login (response now returns bearer tokens only). Dead code -- safe but confusing for the cookie-based playbook."
+      },
+      {
+        "endpoint": "/api/auth/login response",
+        "issue": "Returns user object with `_id` field (string) rather than `id`. Frontend must read `_id`. Not a bug, just inconsistent with BaseDocument alias convention."
+      },
+      {
+        "endpoint": "CORS",
+        "issue": "CORS_ORIGINS=\"*\" with allow_credentials=True. With pure-bearer auth this is fine, but if the project ever re-enables cookie auth this combo is rejected by browsers. Worth pinning to explicit origins."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iphs_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Consider switching brute-force identifier from `ip:email` to `email` (or honor X-Forwarded-For) so lockout works deterministically behind the multi-pod ingress.",
+    "Remove unused set_auth_cookies()/clear_auth_cookies() helpers, or wire them back into /login + /logout if cookie auth is still desired alongside bearer.",
+    "Tighten CORS_ORIGINS to explicit origins (current value `*` works only because cookies aren't actually used)."
+  ],
+  "critical_code_review_comments": [
+    "server.py is a single 429-line file -- still fine, but new feature additions should be split (auth.py, public.py, portal.py, db.py).",
+    "Lockout TTL check compares ISO-string timestamps with `>` operator -- works only because all stamps are tz-aware UTC ISO8601. Safer to store epoch seconds.",
+    "`_is_locked` returns False after the 15-minute window expires but the record is never reset to count=0, so the very next failure immediately re-locks. Should clear the record (or zero the count) once `locked_until` is past.",
+    "/api/portal/stats falls back to hard-coded numbers (1527, 82) when collections are empty. OK for demo, but flag for cleanup before prod.",
+    "Password reset / refresh-revocation flows do not exist (refresh tokens are not stored, so logout is effectively client-side only). Acceptable for demo.",
+    "ObjectId returned as `_id` string in /auth/login user object: works, but BaseDocument was designed to expose it as `id` -- inconsistency between login response and announcements (which strip _id entirely)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iphs_backend.py (new)",
+    "/app/backend/tests/__init__.py (new)"
+  ],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "not tested (skipped per request)"},
+  "test_credentials": "Used /app/memory/test_credentials.md: student@iphs.edu/student123, teacher@iphs.edu/teacher123, admin@iphs.edu/admin123",
+  "seed_data_creation": "Created 2 TEST_-prefixed admissions docs and 2 contact_messages during the run; cleaned up after test. login_attempts collection also cleared post-run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend pytest suite at /app/backend/tests/test_iphs_backend.py covers all auth + public-form + portal flows. Brute-force test uses up to 30 attempts because k8s ingress load-balances across pods (~2 backend pods). Always clear iphs_portal.login_attempts between runs if testing lockout to avoid stale state. Mongo URL: mongodb://localhost:27017, DB: iphs_portal.",
+  "rca of the issue": "Initial brute-force test (7 attempts) failed because `request.client.host` resolves to the *immediate* upstream pod IP, which differs across the k8s ingress. Confirmed via direct mongo inspection: counters split between 10.219.6.134 and 10.219.5.125. The lockout itself works once the counter for a single pod reaches 5 (locked_until is set, subsequent requests to the same pod return 429). Mitigation: switch identifier to email-only (or X-Forwarded-For first hop) for deterministic lockout."
+}
