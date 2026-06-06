@@ -21,9 +21,15 @@ from starlette.middleware.cors import CORSMiddleware
 # ============================================================================
 # DB
 # ============================================================================
-mongo_url = os.environ["MONGO_URL"]
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ["DB_NAME"]]
+MONGO_ENABLED = False
+
+if MONGO_ENABLED:
+    mongo_url = os.environ.get("MONGO_URL")
+    client = AsyncIOMotorClient(mongo_url)
+    db = client["testdb"]
+else:
+    client = None
+    db = None
 
 
 # ============================================================================
@@ -365,6 +371,64 @@ DEMO_USERS = [
 
 @app.on_event("startup")
 async def on_startup():
+
+    if not MONGO_ENABLED:
+        log.info("MongoDB disabled - demo mode enabled")
+        return
+
+    await db.users.create_index("email", unique=True)
+    await db.login_attempts.create_index("identifier")
+    await db.admissions.create_index("created_at")
+    await db.contact_messages.create_index("created_at")
+
+    seeded = []
+    for spec in DEMO_USERS:
+        email = os.environ.get(spec["env_email"], spec["email_default"]).lower()
+        password = os.environ.get(spec["env_pwd"], spec["password_default"])
+        existing = await db.users.find_one({"email": email})
+
+        doc = {
+            "email": email,
+            "password_hash": hash_password(password),
+            "name": spec["name"],
+            "role": spec["role"],
+            "avatar": spec["avatar"],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        for k in ("designation", "dept", "subject", "class", "roll_no"):
+            if k in spec:
+                doc[k] = spec[k]
+
+        if not existing:
+            await db.users.insert_one(doc)
+            seeded.append(email)
+        else:
+            await db.users.update_one(
+                {"_id": existing["_id"]},
+                {"$set": {**{k: v for k, v in doc.items() if k != "email"}}},
+            )
+
+    if await db.announcements.count_documents({}) == 0:
+        await db.announcements.insert_many([
+            {
+                "title": "Annual Sports Day registrations open",
+                "category": "Events",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "title": "Mid-term exam schedule released",
+                "category": "Academic",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "title": "Winter holidays extended by 2 days",
+                "category": "Notice",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+        ])
+
+    log.info("Seeded demo users: %s", seeded or "(already present)")
     await db.users.create_index("email", unique=True)
     await db.login_attempts.create_index("identifier")
     await db.admissions.create_index("created_at")
@@ -414,4 +478,6 @@ async def on_startup():
 
 @app.on_event("shutdown")
 async def on_shutdown():
+    if client:
+        client.close()
     client.close()
